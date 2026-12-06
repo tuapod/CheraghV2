@@ -1,0 +1,107 @@
+name: Build CheraghV2 APK
+
+# Builds the APK and puts the result back into the repository itself:
+#  - commits every APK into the apk/ folder of the repo
+#  - creates a GitHub Release and attaches the APKs
+# Trigger it by pushing, or from the Actions tab -> "Build CheraghV2 APK" -> Run.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'apk/**'
+      - 'backend/**'
+      - 'signing/**'
+      - '**.md'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            --channel=0 \
+            --install "ndk;30.0.16248370"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
+          sed -i '10i\
+          \
+              ndkVersion = "30.0.16248370"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
+
+      - name: Inject backend URL
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          if [ -n "$BACKEND_URL" ]; then
+            f=V2rayNG/app/src/main/java/com/v2ray/ang/handler/CheraghManager.kt
+            echo "Injecting BACKEND_URL into $f"
+            sed -i "s#const val CHERAGH_SUB_URL = .*#const val CHERAGH_SUB_URL = \"$BACKEND_URL\"#" "$f"
+          else
+            echo "BACKEND_URL variable not set; using the URL from the source code."
+          fi
+
+      - name: Build APK
+        run: |
+          cd V2rayNG
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          chmod 755 gradlew
+          ./gradlew assemblePlaystoreRelease \
+            -Pandroid.injected.signing.store.file=${{ github.workspace }}/signing/cheragh-release.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD || 'CheraghV2@2024' }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS || 'cheraghv2' }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD || 'CheraghV2@2024' }}
+
+      - name: Collect APKs
+        run: |
+          mkdir -p apk
+          find V2rayNG/app/build/outputs/apk -type f -name '*.apk' -path '*release*' -exec cp {} apk/ \;
+          ls -la apk
+
+      - name: Commit APKs into the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f apk
+          if git diff --cached --quiet; then
+            echo "No APK changes to commit."
+          else
+            git commit -m "CI: update CheraghV2 APK build [skip ci]"
+            git push
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" apk/*.apk --clobber
+          else
+            gh release create "$TAG" apk/*.apk \
+              --title "CheraghV2 $TAG" \
+              --notes "خودکار ساخته شده توسط GitHub Actions. فایل arm64-v8a برای اکثر گوشی‌های مدرن مناسب است." \
+              --latest
+          fi
