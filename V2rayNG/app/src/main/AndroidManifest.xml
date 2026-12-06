@@ -23,10 +23,14 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <!-- https://developer.android.com/about/versions/11/privacy/package-visibility -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="PackageVisibilityPolicy,QueryAllPackagesPermission" />
+    <!-- Package visibility: only launchable (user-facing) apps are needed for the
+         per-app proxy list, so the sensitive QUERY_ALL_PACKAGES permission is not used. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -42,15 +46,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:name=".AngApplication"
-        android:allowBackup="true"
+        android:name=".CheraghApplication"
+        android:allowBackup="false"
         android:banner="@mipmap/ic_banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/AppThemeDayNight.NoActionBar"
-        android:usesCleartextTraffic="true">
+        android:theme="@style/AppThemeDayNight.NoActionBar">
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
@@ -214,7 +217,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <category android:name="android.intent.category.DEFAULT" />
 
-                <data android:scheme="v2rayng" />
+                <data android:scheme="cheraghv2" />
                 <data android:host="install-config" />
                 <data android:host="install-sub" />
             </intent-filter>
@@ -254,17 +257,6 @@
 
         <service
             android:name=".service.CoreProxyOnlyService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:label="@string/app_name"
-            android:process=":daemon">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="proxy" />
-        </service>
-
-        <service
-            android:name=".service.CoreRootService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:label="@string/app_name"

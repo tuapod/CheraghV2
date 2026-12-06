@@ -12,7 +12,7 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="com.v2ray.ang.ui.shortcut.ScSwitchActivity" />
+            android:targetClass="ir.cheragh.v2.ui.shortcut.ScSwitchActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
     <shortcut
@@ -25,7 +25,7 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="com.v2ray.ang.ui.shortcut.ScStartActivity" />
+            android:targetClass="ir.cheragh.v2.ui.shortcut.ScStartActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
     <shortcut
@@ -38,7 +38,7 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="com.v2ray.ang.ui.shortcut.ScStopActivity" />
+            android:targetClass="ir.cheragh.v2.ui.shortcut.ScStopActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>

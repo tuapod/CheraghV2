@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config xmlns:tools="http://schemas.android.com/tools">
-    <base-config cleartextTrafficPermitted="true">
+<!-- CheraghV2 hardening: HTTPS only, system CAs only.
+     The managed backend is served over HTTPS, so cleartext traffic is disabled
+     and user-installed CA certificates are no longer trusted for app traffic. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <certificates
-                src="user"
-                tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
 </network-security-config>
