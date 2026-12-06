@@ -65,7 +65,7 @@ jobs:
           cd V2rayNG
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           chmod 755 gradlew
-          ./gradlew assemblePlaystoreRelease \
+          ./gradlew assemblePlaystoreRelease --stacktrace \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/signing/cheragh-release.jks \
             -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD || 'CheraghV2@2024' }} \
             -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS || 'cheraghv2' }} \
