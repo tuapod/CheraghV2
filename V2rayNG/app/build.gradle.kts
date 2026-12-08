@@ -43,9 +43,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("cheragh") {
+            // Keystore lives in <repo-root>/signing/, one level above the V2rayNG project dir.
+            // Resolved against the root project dir so it works from any working directory/OS
+            // and no -Pandroid.injected.signing.* flags are needed anymore.
+            val keystore = rootProject.file("../signing/cheragh-release.jks")
+            storeFile = if (keystore.exists()) keystore else rootProject.file("signing/cheragh-release.jks")
+            storePassword = "CheraghV2@2024"
+            keyAlias = "cheraghv2"
+            keyPassword = "CheraghV2@2024"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("cheragh")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
